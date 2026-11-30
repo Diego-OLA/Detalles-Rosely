@@ -1,5 +1,4 @@
 
-import Link from 'next/link'
 import { notFound } from 'next/navigation';
 import ArregloCard from '@/components/ArregloCard';
 import {
@@ -7,6 +6,8 @@ import {
   getFloresBySlug,
   getArreglosByFlorId,
 } from '@/lib/queries';
+import { createClient } from '@/utils/supabase/server';
+import { ArregloVista } from '@/types/arreglo';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -38,6 +39,11 @@ export default async function FlorDetailPage({ params }: Props) {
 
   // Obtenemos los arreglos florales que contienen esta flor
   const arreglos = await getArreglosByFlorId(flor.id);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const flores = user ? await getFlores() : [];
 
   return (
     <main className="min-h-screen bg-gray-50 py-10 px-4">
@@ -54,10 +60,14 @@ export default async function FlorDetailPage({ params }: Props) {
         {arreglos && arreglos.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
             
-            {arreglos.map((arreglo: any) => (
-            <Link key={arreglo.arreglo_id} href={`/arreglos/${arreglo.arreglo_id}`}>
-              <ArregloCard key={arreglo.id} arreglo={arreglo} />
-              </Link>
+            {arreglos.map((arreglo: ArregloVista) => (
+              <ArregloCard
+                key={arreglo.arreglo_id}
+                arreglo={arreglo}
+                flores={flores}
+                puedeEditar={Boolean(user)}
+                detailsHref={`/arreglos/${arreglo.arreglo_id}`}
+              />
             ))}
 
           </div>

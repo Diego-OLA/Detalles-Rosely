@@ -2,13 +2,99 @@
 'use server';
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { guardarArreglo, guardarArregloFlores } from "@/lib/queries";
+import {
+  actualizarArreglo as actualizarArregloQuery,
+  guardarArreglo,
+  guardarArregloFlores,
+} from "@/lib/queries";
 import { createClient } from '@/utils/supabase/server'
 
 export type EstadoFormulario = {
   error?: string;
   mensaje?: string;
 };
+
+export type ResultadoEdicionArreglo = {
+  success: boolean;
+  changed: boolean;
+  error?: string;
+};
+
+export async function editarArreglo(
+  arregloId: number,
+  formData: FormData
+): Promise<ResultadoEdicionArreglo> {
+  if (!Number.isInteger(arregloId) || arregloId <= 0) {
+    return {
+      success: false,
+      changed: false,
+      error: "El identificador del arreglo no es válido.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    if (authError) {
+      console.error("Error al verificar la sesión:", authError);
+    }
+    return {
+      success: false,
+      changed: false,
+      error: "Debes iniciar sesión para editar arreglos.",
+    };
+  }
+
+  const descripcion = String(formData.get("descripcion") ?? "").trim();
+  const precioRaw = String(formData.get("precio") ?? "");
+  const precio = Number(precioRaw);
+  const imagenUrl = String(formData.get("imgUrl") ?? "").trim();
+  const floresRaw = formData.getAll("floresId");
+  const flores = floresRaw.map((value) =>
+    typeof value === "string" ? Number(value) : Number.NaN
+  );
+
+  if (
+    !descripcion ||
+    !imagenUrl ||
+    !precioRaw ||
+    !Number.isFinite(precio) ||
+    precio < 5 ||
+    precio > 100
+  ) {
+    return {
+      success: false,
+      changed: false,
+      error: "Completa la descripción, la imagen y un precio entre 5 y 100.",
+    };
+  }
+
+  if (flores.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return {
+      success: false,
+      changed: false,
+      error: "La selección de flores no es válida.",
+    };
+  }
+
+  const resultado = await actualizarArregloQuery(supabase, {
+    id: arregloId,
+    descripcion,
+    precio,
+    imagen_url: imagenUrl,
+    flores: [...new Set(flores)],
+  });
+
+  if (resultado.changed) {
+    revalidatePath("/", "layout");
+  }
+
+  return resultado;
+}
 
 export async function loginConEmail(email: string, password: string) {
   const supabase = await createClient()
@@ -63,7 +149,8 @@ export async function nuevoArreglo(formData: FormData) {
  // const arregloId = formData.get('arregloId');
  
   const descripcionArreglo = formData.get('descripcion');
-  const floresId = formData.get('floresId');
+  const floresId = formData.getAll('floresId').map((value)=> Number(value));
+  console.log("esto es floresId ",floresId )
   const imgUrl = formData.get('imgUrl');
   const precio = Number(formData.get("precio"))
 
@@ -80,8 +167,9 @@ export async function nuevoArreglo(formData: FormData) {
     const arrId = res[0].id
     const arrConFloresRes = await guardarArregloFlores({
         "arreglo_id":arrId? arrId : 0,
-        "flores" : ["1","2"]
+        "flores" : floresId
     })
+     revalidatePath("/", "layout");
   }
 
  

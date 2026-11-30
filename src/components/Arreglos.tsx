@@ -2,21 +2,24 @@
 import {useState} from "react"
 import FilterFlor from "@/components/FilterFlor"
 import ArregloCard from "@/components/ArregloCard"
+import { ArregloVista } from "@/types/arreglo";
+import { Flor } from "@/types/flor";
 
 interface ArreglosFloresProp {
-    flores:any[];
-    arreglos:any[];
+    flores:Flor[];
+    arreglos:ArregloVista[];
+    puedeEditar:boolean;
 }
 
-export default function({flores,arreglos}: ArreglosFloresProp){
+export default function Arreglos({flores,arreglos,puedeEditar}: ArreglosFloresProp){
     const [florFiltro, setFlorFiltro] = useState<string>("Todas");
  // Filtramos la lista de arreglos según lo seleccionado
     
 
   const arreglosFiltrados = florFiltro === "Todas"
     ? arreglos
-    : arreglos.filter((arreglo:any) => 
-        arreglo.flores?.some((f: any) => f.nombre === florFiltro)
+    : arreglos.filter((arreglo) =>
+        arreglo.flores?.some((flor) => flor.nombre === florFiltro)
       );
 
  return(
@@ -38,9 +41,13 @@ export default function({flores,arreglos}: ArreglosFloresProp){
       <div className='my-20  mx-auto min-w-1/2   '>
       <div className='
              grid grid-cols-1 gap-10  w-full justify-items-center  md:grid-cols-2 '>
-      {arreglosFiltrados.map((a: any, index:number) => (
-       
-        <ArregloCard key={a.arreglo_id} arreglo={a} />
+      {arreglosFiltrados.map((a) => (
+        <ArregloCard
+          key={a.arreglo_id}
+          arreglo={a}
+          flores={flores}
+          puedeEditar={puedeEditar}
+        />
         
       ))}
       
