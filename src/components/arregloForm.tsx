@@ -36,7 +36,7 @@ export default function ArregloForm({flores,user}:ArregloProps){
             <legend className="text-sm font-semibold text-gray-800 mb-1">
               Selecciona las flores:
             </legend>
-            <div className="max-h-40  flex flex-col gap-1.5 bg-white p-2 rounded border border-red-200">
+            <div className="h-40 overflow-y-auto flex flex-col gap-1.5 bg-white p-2 rounded border border-red-200">
               {flores.map((f: Flor) => (
                 <label
                   key={f.id}

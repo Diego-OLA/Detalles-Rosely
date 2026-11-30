@@ -43,7 +43,7 @@ export default async function HomePage() {
         </div>
       ))} */}
       
-      <Arreglos arreglos={arreglos} flores={flores} />
+      <Arreglos arreglos={arreglos} flores={flores} puedeEditar={Boolean(user)} />
 
    
     </>
